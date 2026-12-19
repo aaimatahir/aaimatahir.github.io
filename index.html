@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aaima Tahir, pick your path</title>
+<meta name="claude:search" content="The start page of an illustrated personal portfolio. A pixel-art girl with a cat on her head walks down a Lahore street that turns from golden hour to night, playing full screen behind two cards that let the visitor pick read mode or walk mode. Cosy game-like look with pixel headings. Also a portfolio landing page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+html,body{height:100%;overflow:hidden;background:#6f9a3a}
+.bgwrap{position:fixed;inset:-3%;overflow:hidden}
+.bgimg{width:100%;height:100%;object-fit:cover;object-position:50% 70%;animation:drift 30s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.08) translate(-1.5%,1%)}}
+.sun{position:fixed;inset:0;pointer-events:none;mix-blend-mode:soft-light;background:radial-gradient(circle at 30% 30%,rgba(255,250,200,.55),transparent 28%),radial-gradient(circle at 70% 60%,rgba(255,250,200,.35),transparent 22%),radial-gradient(circle at 45% 80%,rgba(255,250,200,.4),transparent 18%);animation:dapple 9s ease-in-out infinite alternate}
+@keyframes dapple{to{transform:translate(2%,-1.5%) scale(1.04);opacity:.7}}
+.petals{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.bgimg,.sun{animation:none}}
+.world{position:fixed;inset:0}
+.px-layer{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.bg{position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.veil{position:fixed;inset:0;background:linear-gradient(180deg,rgba(20,18,40,.38) 0%,rgba(20,18,40,.08) 45%,transparent 60%);pointer-events:none}
+.pick{position:fixed;inset:0;display:grid;align-content:start;justify-content:center;padding:clamp(28px,8vh,90px) 20px;pointer-events:none}
+.pick>*{pointer-events:auto}
+.pick h1{font:500 clamp(26px,2.4vw,36px)/1.3 var(--body);color:#fffdf8;text-shadow:0 2px 12px rgba(20,40,10,.55),2px 2px 0 rgba(29,23,18,.7);margin:0 0 22px;max-width:none}
+.pick .sub{font:500 clamp(15px,1.3vw,18px) var(--body);color:#fffdf8;text-shadow:2px 2px 0 var(--ink);margin:0 0 30px}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,330px));gap:24px}
+.mode{display:block;background:rgba(255,253,248,.92);backdrop-filter:blur(3px);border:2.5px solid var(--ink);box-shadow:7px 7px 0 var(--ink);padding:20px 22px;text-decoration:none;transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s}
+.mode:hover{transform:translate(-3px,-3px);box-shadow:10px 10px 0 var(--ink)}
+.mode:active{transform:translate(4px,4px);box-shadow:3px 3px 0 var(--ink)}
+.mode b{display:flex;align-items:center;gap:12px;font:600 23px var(--pixel);margin-bottom:8px}
+.mode b svg{width:34px}
+.mode span{color:var(--ink-2);font-size:14.5px;line-height:1.5}
+.pick>*{animation:rise .9s cubic-bezier(.22,1,.36,1) both}
+.pick .sub{animation-delay:.12s}.modes{animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@media (max-width:640px){.modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mode{padding:12px 14px}.mode span{display:none}.mode b{font-size:18px;margin:0}.mode b svg{width:26px}}
+@media (prefers-reduced-motion:reduce){.pick>*{animation:none}}
+.view{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fffdf8;z-index:20}
+.view[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="bgwrap" aria-hidden="true"><img class="bgimg" src="meadow.jpg" alt="" width="1142" height="694"></div>
+<div class="sun" aria-hidden="true"></div>
+<canvas class="petals" id="petals" aria-hidden="true"></canvas>
+<main class="pick">
+  <h1>Hello, explorer!<br>I'm Aaima. Pick your path into my world.</h1>
+  <div class="modes">
+    <a class="mode" href="read.html"><b><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 8 C18 3 8 3 3 6 L3 36 C8 33 18 33 24 38 C30 33 40 33 45 36 L45 6 C40 3 30 3 24 8Z" fill="#fffdf8" stroke="#1d1712" stroke-width="2.6" stroke-linejoin="round"/><path d="M24 8 L24 38" stroke="#1d1712" stroke-width="2.6"/><path d="M8 12 C12 11 17 11 20 13 M8 18 C12 17 17 17 20 19 M28 13 C31 11 36 11 40 12 M28 19 C31 17 36 17 40 18" stroke="#6f9a4a" stroke-width="2" stroke-linecap="round"/></svg>Read mode</b><span>The quick version: projects, experience and contact on one page.</span></a>
+    <a class="mode" href="walk.html"><b><svg viewBox="0 0 48 44" aria-hidden="true"><path d="M4 22 L24 4 L44 22" fill="none" stroke="#c9483a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 20 L10 40 L38 40 L38 20" fill="#fbe8c8" stroke="#1d1712" stroke-width="2.6"/><path d="M20 40 L20 28 L28 28 L28 40" fill="#7a4a2c" stroke="#1d1712" stroke-width="2.4"/></svg>Walk mode</b><span>Walk down my street from sunset to night. Every building is a chapter of my work.</span></a>
+  </div>
+</main>
+<iframe id="view" class="view" title="Portfolio" hidden></iframe>
+<script>
+{const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;const c=document.getElementById('petals'),x=c.getContext('2d');let W,H,P=[];
+function rs(){W=c.width=innerWidth;H=c.height=innerHeight;P=Array.from({length:Math.round(W/34)},()=>({x:Math.random()*W,y:Math.random()*H,s:2+Math.random()*4,v:.25+Math.random()*.6,a:Math.random()*6,r:Math.random()*6}))}
+rs();addEventListener('resize',rs);
+function f(t){x.clearRect(0,0,W,H);for(const p of P){if(!RM){p.y+=p.v;p.x+=Math.sin(t/1400+p.a)*.4+.15;p.r+=.01}if(p.y>H+10){p.y=-10;p.x=Math.random()*W}if(p.x>W+10)p.x=-10;
+x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle='rgba(255,255,248,.85)';x.beginPath();x.ellipse(0,0,p.s,p.s*.6,0,0,7);x.fill();x.restore()}if(!RM)requestAnimationFrame(f)}requestAnimationFrame(f)}
+</script>
+<script>
+{
+  const view=document.getElementById('view'),pages={read:'read.html#shell',walk:'walk.html#shell'};
+  function go(v,push){
+    if(pages[v]){ if(!view.src.endsWith(pages[v]))view.src=pages[v]; view.hidden=false; view.focus(); }
+    else { view.hidden=true; view.removeAttribute('src'); }
+    try{ if(push!==false) history.replaceState(null,'',pages[v]?'#'+v:'#'); }catch(e){}
+  }
+  document.querySelectorAll('.mode').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(a.getAttribute('href').replace('.html',''))}));
+  addEventListener('message',e=>{const d=e.data||{};if(d.go)go(d.go==='index'?'start':d.go);if(d.open&&/^https:\/\//.test(d.open)){const a=document.createElement('a');a.href=d.open;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}});
+  addEventListener('hashchange',()=>go(location.hash.slice(1),false));
+  const start=location.hash.slice(1);if(pages[start])go(start,false);
+}
+</script>
+</body>
+</html>

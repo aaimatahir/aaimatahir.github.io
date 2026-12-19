@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aaima Tahir, walk mode</title>
+<meta name="claude:search" content="An interactive personal portfolio you explore by walking an illustrated character down a Lahore street that turns from golden hour to night. Each building tells one chapter of work and study, and the last house holds contact details. Cosy side-scrolling game look with parallax layers, signposts and dialogue cards, plus a plain read mode. Also an interactive resume or game-like portfolio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a1d14;--paper:#fbf1dc;--paper-2:#f3e2c0;--edge:#2a1d14;--accent:#e86a3a;--sign:"Pixelify Sans",ui-monospace,monospace;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#f6c48f;color:var(--ink);font:15px/1.55 var(--mono)}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas.drag{cursor:grabbing}
+button,a.btn{font:600 14px/1 var(--mono);color:var(--ink);background:var(--paper);border:2px solid var(--edge);box-shadow:3px 3px 0 var(--edge);padding:9px 12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:transform .12s,box-shadow .12s}
+button:hover,a.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--edge)}
+button:active,a.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--edge)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.top{position:fixed;inset:14px 14px auto 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;z-index:5;pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{font:700 20px/1 var(--sign);color:#fff;text-shadow:2px 2px 0 var(--edge);text-decoration:none}
+.nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.nav button,.nav a.btn{padding:7px 10px;font-size:13px}
+.progress{position:fixed;right:14px;bottom:12px;font:500 12px var(--mono);color:#fff;text-shadow:1px 1px 0 var(--edge);z-index:5}
+.hint{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);font:500 13px var(--mono);color:#fff;text-shadow:1px 1px 0 var(--edge);z-index:5;transition:opacity .6s;text-align:center;padding-inline:16px}
+.card{position:fixed;z-index:6;right:clamp(14px,5vw,64px);top:clamp(70px,13vh,120px);width:min(440px,calc(100% - 28px));background:var(--paper);border:2px solid var(--edge);border-radius:14px;box-shadow:5px 5px 0 var(--edge);padding:20px 22px 18px;opacity:0;transform:translateY(10px);transition:opacity .25s,transform .25s;pointer-events:none}
+.card.on{opacity:1;transform:none;pointer-events:auto}
+.card h2{font:700 22px/1.15 var(--sign);margin:0 0 4px}
+.card .when{font-size:13px;color:#7a5a43;margin:0 0 12px}
+.card p{margin:0 0 10px}
+.card .tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px;padding:0;list-style:none}
+.card .tags li{font-size:12.5px;background:var(--paper-2);border:1.5px solid var(--edge);border-radius:6px;padding:3px 7px}
+.card .big{font:700 46px/1 var(--sign);color:var(--accent);margin:6px 0 0}
+.card .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.card .mail{font-weight:600;word-break:break-all}
+.card .x{position:absolute;top:10px;right:10px;padding:4px 8px;box-shadow:2px 2px 0 var(--edge);font-size:12px}
+.card .tail{position:absolute;left:46px;bottom:-14px;width:24px;height:24px;background:var(--paper);border-right:2px solid var(--edge);border-bottom:2px solid var(--edge);transform:rotate(45deg)}
+.intro{position:fixed;inset:0;z-index:8;display:grid;align-content:start;padding:clamp(28px,9vh,96px) clamp(18px,8vw,120px);background:linear-gradient(180deg,rgba(40,24,60,.15),transparent 50%);transition:opacity .5s}
+.intro.gone{opacity:0;pointer-events:none}
+.intro h1{font:700 clamp(30px,4.6vw,54px)/1.08 var(--sign);color:#fff;text-shadow:3px 3px 0 var(--edge);margin:0 0 22px;max-width:18ch}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,300px));gap:16px}
+.mode,a.btn.mode{display:block;text-align:left;padding:16px 18px;line-height:1.45;font-weight:400}
+.mode b{display:block;font:700 19px/1.2 var(--sign);margin-bottom:6px}
+.mode span{font-size:13px;color:#5d4433}
+@media (max-width:640px){.modes{grid-template-columns:minmax(0,1fr)}.nav .opt{display:none}.card{top:auto;bottom:64px}.card .tail{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="world" aria-label="An illustrated Lahore street. Use the arrow keys, scroll or swipe to walk." role="img"></canvas>
+
+<header class="top">
+  <a class="brand" href="index.html" id="home">aaima.tahir</a>
+  <nav class="nav" aria-label="Jump to">
+    <button data-go="mavericks" class="opt">Work</button>
+    <button data-go="spark" class="opt">Projects</button>
+    <button data-go="tools" class="opt">Skills</button>
+    <button data-go="home">Contact</button>
+    <a class="btn" href="read.html">Read mode</a>
+  </nav>
+</header>
+
+
+<article class="card" id="card" aria-live="polite"><button class="x" id="close" aria-label="Close">Close</button><div id="cardBody"></div></article>
+
+<div class="hint" id="hint" style="opacity:0">Scroll, swipe or use the arrow keys to walk. Click a building to step inside.</div>
+<div class="progress" id="prog">0%</div>
+
+<noscript><p style="position:fixed;inset:auto 20px 20px;background:#fbf1dc;border:2px solid #2a1d14;padding:16px;z-index:9">This walk needs JavaScript. The <a href="read.html">read mode</a> has everything.</p></noscript>
+
+<script>
+{
+const cv=document.getElementById('world'),cx=cv.getContext('2d');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W=0,H=0,DPR=1,GY=0;
+function size(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);GY=Math.round(H*0.78)}
+addEventListener('resize',size);size();
+
+/* ---------- content ---------- */
+const S=[
+ {id:'start',x:700,kind:'sign',label:'Aaima Lane',
+  html:`<h2>Hello, traveller.</h2><p class="when">Lahore, Pakistan</p><p>I'm Aaima, a computer science student who builds things and then sells them.</p><p>Each building on this street holds one chapter of my work. My home is at the end, where you can say hi.</p><p>Come along, I'll show you around.</p>`},
+ {id:'uni',x:1650,kind:'uni',label:'UHE · Computer Science',
+  html:`<h2>University of Home Economics</h2><p class="when">BS Computer Science, Aug 2023 to Feb 2027</p><p>Where I learned to build. Alongside the core of computer science, I went deep on AI and machine learning: training and evaluating models, deep learning, and natural language processing, including language models.</p><p>I put it into practice in team projects: ScamShield, a website risk scanner built on ML and deep learning models; BizLens Adapt, analytics for small businesses; UniHub, a campus marketplace; and Safe Campus, a campus safety app.</p><ul class="tags"><li>Artificial intelligence</li><li>Machine learning</li><li>Deep learning</li><li>NLP</li><li>Data structures and algorithms</li><li>Databases</li><li>Web and mobile development</li><li>Python</li><li>C++</li><li>Java</li></ul>`},
+ {id:'mavericks',x:2750,kind:'tower',label:'Mavericks United',
+  html:`<h2>Mavericks United</h2><p class="when">June 2025 to July 2026</p><p>I walked in as an HR intern, became a BD Coordinator, then Senior BD Coordinator leading the coordinators team.</p><p>US tech lead generation, a HubSpot pipeline, Slack workflows and weekly KPI reports.</p><ul class="tags"><li>Lead gen</li><li>HubSpot</li><li>Team lead</li><li>KPI reporting</li></ul>`},
+ {id:'spark',x:3850,kind:'spark',label:'LeadSpark Pro',
+  html:`<h2>LeadSpark Pro</h2><p class="when">Solo project, finished</p><p>A custom customer-support and lead-capture chatbot for service businesses. It answers visitor questions, asks the right qualifying questions for each industry, scores every lead hot, warm or cold, and offers to book a consultation once the visitor is ready.</p><p>Each business gets its own installation. They own it outright with a one-time purchase and their own OpenAI API key, so there's no subscription.</p><ul class="tags"><li>Chatbot</li><li>OpenAI API</li><li>Lead scoring</li><li>Booking</li></ul>`},
+ {id:'safe',x:4950,kind:'shield',label:'Safe Campus',
+  html:`<h2>Safe Campus</h2><p class="when">Contributor, August 2026</p><p>A campus safety app. Students send an SOS with their live location, security staff get an alarm on their dashboard, and admins manage users and alerts.</p><p>I built the Android app with Capacitor and got the backend ready for the cloud: deployed on Render, with MongoDB settings read from environment variables.</p><ul class="tags"><li>Flask</li><li>MongoDB</li><li>Capacitor</li><li>Android</li><li>Render</li></ul><div class="acts"><a class="btn" href="https://github.com/minahily65-lang/safe-campus-project" target="_blank" rel="noopener">See the code</a></div>`},
+ {id:'scam',x:6050,kind:'scamshield',label:'ScamShield',
+  html:`<h2>ScamShield</h2><p class="when">Team project, 2026</p><p>A website risk scanner. Paste a link and it checks the URL, runs machine learning and deep learning models, reads the page, and gives one final risk score with a scan history.</p><ul class="tags"><li>Python</li><li>Flask</li><li>XGBoost</li><li>Keras</li><li>SQLite</li></ul><div class="acts"><a class="btn" href="https://github.com/aaimatahir/Ml-project" target="_blank" rel="noopener">See the code</a></div>`},
+ {id:'biz',x:7150,kind:'biz',label:'BizLens Adapt',
+  html:`<h2>BizLens Adapt</h2><p class="when">Team project, 2026</p><p>Business analytics for small business owners: upload any CSV or Excel export, see a dashboard, and ask questions about your data in plain words.</p><ul class="tags"><li>React</li><li>Vite</li><li>FastAPI</li><li>PostgreSQL</li></ul><div class="acts"><a class="btn" href="https://github.com/aaimatahir/Bizlens-Adapt" target="_blank" rel="noopener">See the code</a></div>`},
+ {id:'unihub',x:8250,kind:'unihub',label:'UniHub',
+  html:`<h2>UniHub feed</h2><p class="when">Team project, 2026</p><p>A campus marketplace feed of student shops, with search, category filters and ratings.</p><ul class="tags"><li>React</li><li>Flask</li><li>Supabase</li></ul><div class="acts"><a class="btn" href="https://github.com/aaimatahir/unihub-aima-feed" target="_blank" rel="noopener">See the code</a></div>`},
+ {id:'arcade',x:9350,kind:'arcade',label:'Arcade',
+  html:`<h2>The arcade</h2><p class="when">Solo projects, 2025</p><p>Two of the first things I built, both in C++.</p><p><b>Pong:</b> the classic two-paddle game.</p><p><b>Rock Paper Scissors:</b> a console game where you play against the computer's random pick.</p><ul class="tags"><li>C++</li><li>Game loops</li></ul><div class="acts"><a class="btn" href="https://github.com/aaimatahir/pong-game" target="_blank" rel="noopener">Pong code</a><a class="btn" href="https://github.com/aaimatahir/rock-paper-scecissors" target="_blank" rel="noopener">RPS code</a></div>`},
+ {id:'erp',x:10450,kind:'server',label:'ERP',
+  html:`<h2>The ERP workshop</h2><p class="when">Developer</p><p>An ERP system I work on, deployed on a VPS. The code and the server it runs on.</p><ul class="tags"><li>Backend</li><li>Databases</li><li>VPS deploys</li></ul>`},
+ {id:'litemail',x:11550,kind:'post',label:'Iyrix Technology',
+  html:`<h2>Iyrix Technology</h2><p class="when">Business Executive, since mid 2026</p><p>At Iyrix I work on LiteMail, the company's email product. I run its billing (failed payments, refunds and disputes), handle support chats and Microsoft tenant tickets, and write comparison pages and blog posts.</p><p>On the side, I started LinkedIn outreach for LiteMail. In my first month:</p><p class="big">3 clients closed</p>`},
+ {id:'tools',x:12650,kind:'stall',label:'Toolbox',
+  html:`<h2>My toolbox</h2><p class="when">What I bring to a team</p><p><b>Build:</b> websites, Flutter apps, Firebase and APIs.</p><p><b>Grow:</b> outreach, Sales Navigator, HubSpot pipelines, KPI reports.</p><p><b>Run:</b> billing, refunds and support that stay tidy.</p><ul class="tags"><li>Python</li><li>Java</li><li>C++</li><li>SQL</li><li>Flutter</li><li>Firebase</li><li>HubSpot</li></ul>`},
+ {id:'home',x:13800,kind:'house',label:'Home',
+  html:`<h2>You made it to my place.</h2><p class="when">Contact</p><p>Got something to build, or something that needs selling? I'd love to hear about it.</p><p class="mail">aaimatahir25@gmail.com</p><div class="acts"><button id="copy">Copy email</button><a class="btn" href="https://www.linkedin.com/in/aaima-tahir/" target="_blank" rel="noopener">LinkedIn</a></div>`}
+];
+const END=14600,START=120;
+
+/* ---------- state ---------- */
+let cam=0,vel=0,target=null,face=1,walkPh=0,time=0,open=null,started=false,lastOpenAt=-1;
+const charX=()=>Math.min(W*0.32,380);
+const worldX=()=>cam+charX();
+const card=document.getElementById('card'),body=document.getElementById('cardBody'),prog=document.getElementById('prog'),hint=document.getElementById('hint');
+
+/* deterministic random */
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const sky=[];for(let i=0;i<70;i++)sky.push({x:rnd(),y:rnd()*0.55,r:rnd()*1.3+.4,p:rnd()*6});
+const clouds=[];for(let i=0;i<9;i++)clouds.push({x:rnd()*3000,y:.08+rnd()*.25,s:.6+rnd()*.8});
+const skyline=[];{let x=-200;while(x<END*0.2+3000){const t=rnd();skyline.push({x,w:40+rnd()*90,h:40+rnd()*90,dome:t<.28,min:t>.86});x+=30+rnd()*80}}
+const trees=[];{let x=-200;while(x<END*0.55+2500){trees.push({x,r:26+rnd()*30,tall:rnd()<.35,c:rnd()});x+=40+rnd()*90}}
+const tufts=[];for(let x=-100;x<END*1.25+2000;x+=22+rnd()*40)tufts.push({x,f:rnd()<.22,h:6+rnd()*10,c:rnd()});
+const lamps=[];for(let x=1100;x<END;x+=1100)lamps.push(x);
+
+/* ---------- colour over the walk: golden hour to night ---------- */
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const rgb=(c,a=1)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+const P=[ // [skyTop, skyBottom, far, mid, ground, light]
+ {t:0,  top:[112,170,226],bot:[252,214,160],far:[186,150,170],mid:[96,142,92],gnd:[150,132,92],lit:0},
+ {t:.45,top:[92,92,170],  bot:[246,146,110],far:[132,96,140], mid:[70,104,82],gnd:[128,104,78], lit:.35},
+ {t:.75,top:[36,38,96],   bot:[150,86,120], far:[70,58,104],  mid:[40,62,72], gnd:[84,70,70],  lit:.8},
+ {t:1,  top:[12,16,46],   bot:[48,46,98],   far:[34,36,74],   mid:[22,38,52], gnd:[50,46,60],   lit:1}];
+function pal(t){let i=0;while(i<P.length-2&&t>P[i+1].t)i++;const a=P[i],b=P[i+1],k=Math.max(0,Math.min(1,(t-a.t)/(b.t-a.t)));const o={};for(const n of['top','bot','far','mid','gnd'])o[n]=mix(a[n],b[n],k);o.lit=a.lit+(b.lit-a.lit)*k;return o}
+
+/* ---------- drawing helpers ---------- */
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect(x,y,w,h,r)}
+function outline(c='#2a1d14',w=2.5){cx.strokeStyle=c;cx.lineWidth=w;cx.stroke()}
+function fill(c){cx.fillStyle=c;cx.fill()}
+function signBoard(x,y,txt,lit){
+  cx.font='700 17px "Pixelify Sans", monospace';const w=cx.measureText(txt).width+28;
+  cx.fillStyle='#6b4428';cx.fillRect(x-4,y+18,8,46);
+  rr(x-w/2,y-12,w,34,6);fill(lit>.5?'#fff3d6':'#f6e4c0');outline();
+  cx.fillStyle='#2a1d14';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(txt,x,y+5);
+}
+function windowGlow(x,y,w,h,lit){
+  rr(x,y,w,h,3);fill(lit>.3?`rgba(255,${200+lit*30|0},${120+lit*20|0},${.55+lit*.45})`:'#9cc3df');outline('#2a1d14',2);
+  if(lit>.3){cx.save();cx.globalAlpha=lit*.25;cx.fillStyle='#ffd27a';cx.beginPath();cx.ellipse(x+w/2,y+h/2,w*1.4,h*1.3,0,0,7);cx.fill();cx.restore()}
+}
+
+/* ---------- buildings ---------- */
+function drawBuilding(s,sx,p,hot){
+  const B=BIMG[s.kind];
+  if(B&&B.im.complete&&B.im.naturalWidth){
+    const g=GY,L=p.lit,hh=B.h,ww=hh*B.im.naturalWidth/B.im.naturalHeight,lift=hot?-3:0;
+    cx.save();cx.translate(sx,lift);
+    cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(0,g+2,ww*.42,8,0,0,7);cx.fill();
+    cx.drawImage(B.im,-ww/2,g-hh+B.sink,ww,hh);
+    if(BDARK[s.kind]&&L>.05){cx.globalAlpha=Math.min(.8,L*.85);cx.drawImage(BDARK[s.kind],-ww/2,g-hh+B.sink,ww,hh);cx.globalAlpha=1}
+    if(s.kind==='arcade'){ // Pong plays on the machine's screen, RPS sign beside it
+      const top=g-hh+B.sink,x0=-ww/2+ww*.17,y0=top+hh*.18,sw=ww*.67,sh=hh*.23;
+      cx.fillStyle='#0c0c18';cx.fillRect(x0,y0,sw,sh);
+      cx.fillStyle='#f5f1e8';for(let i=0;i<sh;i+=10)cx.fillRect(x0+sw/2-1,y0+i,2,5);
+      const bx=x0+sw/2+Math.sin(time*2.2)*(sw/2-12),by=y0+sh/2+Math.sin(time*3.1)*(sh/2-8);
+      cx.fillRect(x0+6,Math.min(y0+sh-22,Math.max(y0+2,by-10)),4,20);cx.fillRect(x0+sw-10,Math.min(y0+sh-22,Math.max(y0+2,by-10)),4,20);cx.fillRect(bx-3,by-3,6,6);
+      RPS.forEach((im,i)=>{ if(!im.complete||!im.width) return; const pick=Math.floor(time/1.1)%3, h=i===pick?118:100, w2=im.width*h/im.height;
+        const hop=i===pick?Math.abs(Math.sin(time*5.7))*14:0, x=ww/2+14+i*92;
+        cx.save(); if(L>.3){cx.filter='brightness('+(1-L*.5).toFixed(2)+')'} cx.drawImage(im,x,g-h-10-hop,w2,h); cx.restore(); });
+    }
+    if(s.kind==='spark'){ // chatbot bubble with typing dots and a HOT lead badge
+      cx.save();cx.translate(ww/2+40,g-hh*.72);rr(-60,-28,120,50,14);fill('#fffdf8');outline();
+      cx.beginPath();cx.moveTo(-40,22);cx.lineTo(-52,40);cx.lineTo(-22,22);cx.closePath();fill('#fffdf8');outline();cx.fillStyle='#fffdf8';cx.fillRect(-38,18,18,7);
+      for(let k=0;k<3;k++){const up=Math.max(0,Math.sin(time*5-k*.9));cx.beginPath();cx.arc(-22+k*22,-3-up*6,7,0,7);fill('#2a1d14')}
+      const pulse=1+Math.sin(time*4)*.06;cx.translate(0,62);cx.scale(pulse,pulse);rr(-30,-13,60,26,6);fill('#e8483a');outline('#2a1d14',2);
+      cx.font='700 14px "Pixelify Sans", monospace';cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('HOT',0,1);cx.restore();
+    }
+    if(s.kind==='post'){ // LiteMail envelopes flying out of the office
+      for(let i=0;i<4;i++){const ph=(time*.35+i*.25)%1;const lx=ww*.3+ph*170+Math.sin(ph*9+i)*14,ly=g-hh*.55-ph*230;cx.save();cx.globalAlpha=1-ph;cx.translate(lx,ly);cx.rotate(Math.sin(ph*6+i)*.4);rr(-12,-8,24,16,2);fill('#fbf1dc');outline('#2a1d14',1.5);cx.beginPath();cx.moveTo(-12,-8);cx.lineTo(0,1);cx.lineTo(12,-8);outline('#2a1d14',1.5);cx.restore()}
+    }
+    if(s.kind==='shield'){ // keep the SOS phone beside the campus
+      cx.save();cx.translate(ww/2+60,g-120);
+      for(let i=0;i<3;i++){const ph=((time*.6+i/3)%1);cx.beginPath();cx.arc(0,-10,20+ph*60,0,7);cx.strokeStyle=`rgba(232,72,58,${(1-ph)*.7})`;cx.lineWidth=3;cx.stroke()}
+      rr(-24,-56,48,92,8);fill('#2a2a36');outline();rr(-18,-48,36,72,4);fill('#fbf1dc');
+      cx.beginPath();cx.arc(0,-12,13,0,7);fill('#e8483a');cx.font='700 10px "Pixelify Sans", monospace';cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('SOS',0,-12);
+      cx.fillStyle='#6b4428';cx.fillRect(-4,36,8,84);cx.restore();
+    }
+    if(s.kind==='stall'){
+      const top=g-hh+B.sink;
+      cx.font='700 '+Math.round(hh*.058)+'px "Pixelify Sans", monospace';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#4a2e18';cx.fillText('Toolbox',0,top+hh*.1);
+      const tools=['PY','C++','JAVA','SQL','DART','API'],cols=['#f6c94a','#8cc6f0','#f29a7a','#a6dba0','#c9a7f0','#fbf1dc'];
+      cx.font='700 13px "Pixelify Sans", monospace';
+      tools.forEach((t,i)=>{const bx=-ww*.33+i*(ww*.66/5)-20,by=top+hh*.5+Math.sin(time*2+i)*4;rr(bx,by,40,28,4);fill(cols[i]);outline('#2a1d14',2);cx.fillStyle='#2a1d14';cx.fillText(t,bx+20,by+15)});
+    } else signBoard(0,g-hh+B.sink-34,s.label,L);
+    if(hot&&!PREVIEW){cx.font='600 13px "IBM Plex Mono", monospace';cx.textAlign='center';cx.fillStyle='#fff';cx.strokeStyle='#2a1d14';cx.lineWidth=3;cx.strokeText('click to step inside',0,g+34);cx.fillText('click to step inside',0,g+34)}
+    cx.restore();return;
+  }
+  const g=GY,L=p.lit,lift=hot?-3:0;cx.save();cx.translate(sx,lift);
+  if(s.kind==='sign'){
+    cx.fillStyle='#6b4428';cx.fillRect(-5,g-120,10,120);
+    cx.beginPath();cx.moveTo(-90,g-132);cx.lineTo(70,g-132);cx.lineTo(100,g-110);cx.lineTo(70,g-88);cx.lineTo(-90,g-88);cx.closePath();fill('#f6e4c0');outline();
+    cx.font='700 20px "Pixelify Sans", monospace';cx.fillStyle='#2a1d14';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('WALK  →',0,g-110);
+    // lantern
+    cx.fillStyle='#4a3020';cx.fillRect(56,g-150,4,70);cx.fillRect(56,g-152,40,4);
+    rr(82,g-148,18,26,3);fill(`rgba(255,214,120,${.45+L*.55})`);outline('#2a1d14',2);
+  }
+  if(s.kind==='uni'){
+    cx.beginPath();cx.moveTo(-190,g-200);cx.lineTo(0,g-280);cx.lineTo(190,g-200);cx.closePath();fill('#c4584a');outline();
+    rr(-170,g-200,340,200,2);fill('#efd9b3');outline();
+    for(let i=0;i<5;i++){const cx0=-140+i*70;rr(cx0,g-180,22,150,2);fill('#fbf1dc');outline('#2a1d14',2)}
+    for(let i=0;i<4;i++)windowGlow(-112+i*70,g-160,26,40,L);
+    rr(-28,g-70,56,70,[24,24,0,0]);fill('#7a4a2c');outline();
+    cx.beginPath();cx.arc(0,g-238,20,0,7);fill('#fbf1dc');outline('#2a1d14',2);
+    cx.beginPath();cx.moveTo(0,g-238);cx.lineTo(0,g-252);cx.moveTo(0,g-238);cx.lineTo(10,g-238);outline('#2a1d14',2);
+    signBoard(0,g-312,'UHE · CS',L);
+  }
+  if(s.kind==='tower'){
+    rr(-120,g-430,240,430,4);fill('#5a7fa6');outline();
+    rr(-120,g-430,240,26,4);fill('#3f5d80');outline();
+    for(let r=0;r<9;r++)for(let c=0;c<4;c++){const on=L>.3&&((r*7+c*3)%5!==0);rr(-98+c*52,g-390+r*40,34,24,2);fill(on?`rgba(255,220,140,${.6+L*.4})`:L>.3?'#2f4766':'#a9cbe6');outline('#2a1d14',1.5)}
+    rr(-34,g-70,68,70,2);fill('#2f4766');outline();cx.fillStyle='#a9cbe6';cx.fillRect(-28,g-64,26,64);cx.fillRect(2,g-64,26,64);
+    signBoard(0,g-464,'Mavericks United',L);
+    // antenna light
+    cx.fillStyle='#2a1d14';cx.fillRect(-2,g-500,4,40);cx.beginPath();cx.arc(0,g-502,5,0,7);fill(Math.sin(time*3)>0?'#ff5a4a':'#7a2a22');
+  }
+  if(s.kind==='spark'){
+    rr(-160,g-220,320,220,6);fill('#ffd86b');outline();
+    for(let i=0;i<6;i++){cx.beginPath();cx.moveTo(-170+i*57,g-232);cx.lineTo(-113+i*57,g-232);cx.lineTo(-113+i*57,g-200);cx.quadraticCurveTo(-141+i*57,g-186,-170+i*57,g-200);cx.closePath();fill(i%2?'#fbf1dc':'#2a1d14');outline('#2a1d14',2)}
+    windowGlow(-140,g-170,110,90,L);
+    rr(40,g-120,64,120,[30,30,0,0]);fill('#f6a33c');outline();cx.beginPath();cx.arc(90,g-60,4,0,7);fill('#2a1d14');
+    // big chat bubble sign with typing dots
+    cx.save();cx.translate(0,g-300);rr(-90,-40,180,70,18);fill('#fffdf8');outline();
+    cx.beginPath();cx.moveTo(-50,30);cx.lineTo(-64,54);cx.lineTo(-24,30);cx.closePath();fill('#fffdf8');outline();cx.fillStyle='#fffdf8';cx.fillRect(-48,24,24,9);
+    for(let k=0;k<3;k++){const up=Math.max(0,Math.sin(time*5-k*.9));cx.beginPath();cx.arc(-30+k*30,-5-up*7,9,0,7);fill('#2a1d14')}
+    cx.restore();
+    // spark star spinning
+    cx.save();cx.translate(120,g-330);cx.rotate(time*1.2);cx.beginPath();for(let k=0;k<8;k++){const r=k%2?8:22,a=k*Math.PI/4;cx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}cx.closePath();fill('#e86a3a');outline('#2a1d14',2);cx.restore();
+    // HOT badge on window
+    const pulse=1+Math.sin(time*4)*.06;cx.save();cx.translate(-85,g-125);cx.scale(pulse,pulse);rr(-32,-14,64,28,6);fill('#e8483a');outline('#2a1d14',2);
+    cx.font='700 15px "Pixelify Sans", monospace';cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('HOT',0,1);cx.restore();
+    signBoard(0,g-392,'LeadSpark Pro',L);
+  }
+  if(s.kind==='scamshield'){
+    rr(-150,g-210,300,210,6);fill('#1b2a44');outline();
+    rr(-160,g-226,320,24,4);fill('#2c5ea8');outline();
+    rr(-120,g-185,150,34,6);fill('#fffdf8');outline('#2a1d14',2);
+    cx.font='600 13px "IBM Plex Mono", monospace';cx.fillStyle='#2a1d14';cx.textAlign='left';cx.textBaseline='middle';cx.fillText('paypa1-login.co',-110,g-168);
+    const pulse=1+Math.sin(time*4)*.05;cx.save();cx.translate(-60,g-125);cx.scale(pulse,pulse);rr(-50,-14,100,28,6);fill('#e8483a');outline('#2a1d14',2);cx.font='700 14px "Pixelify Sans", monospace';cx.fillStyle='#fff';cx.textAlign='center';cx.fillText('RISK: HIGH',0,1);cx.restore();
+    cx.save();cx.translate(85,g-130);cx.beginPath();cx.moveTo(0,-56);cx.lineTo(48,-38);cx.quadraticCurveTo(48,26,0,56);cx.quadraticCurveTo(-48,26,-48,-38);cx.closePath();fill('#2c5ea8');outline();
+    cx.strokeStyle='#fffdf8';cx.lineWidth=8;cx.lineCap='round';cx.beginPath();cx.moveTo(0,-26);cx.lineTo(0,12);cx.stroke();cx.beginPath();cx.arc(0,30,5,0,7);cx.fillStyle='#fffdf8';cx.fill();cx.restore();
+    const sy=g-205+((time*60)%200);cx.fillStyle='rgba(140,220,255,.35)';cx.fillRect(-148,sy,296,6);
+    signBoard(0,g-262,'ScamShield',L);
+  }
+  if(s.kind==='arcade'){
+    cx.save();cx.translate(0,0);
+    cx.beginPath();cx.moveTo(-90,g);cx.lineTo(-90,g-200);cx.lineTo(-70,g-250);cx.lineTo(70,g-250);cx.lineTo(90,g-200);cx.lineTo(90,g);cx.closePath();fill('#5b2a86');outline();
+    rr(-80,g-246,160,30,4);fill('#f2b84b');outline('#2a1d14',2);cx.font='700 18px "Pixelify Sans", monospace';cx.fillStyle='#2a1d14';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('ARCADE',0,g-230);
+    rr(-66,g-206,132,96,4);fill('#111');outline('#2a1d14',3);
+    const bx=Math.sin(time*2.2)*54,by=Math.sin(time*3.1)*36;cx.fillStyle='#f5f1e8';for(let i=0;i<96;i+=12)cx.fillRect(-1,g-206+i,2,6);
+    cx.fillRect(-60,g-158+by*.8-12,5,24);cx.fillRect(55,g-158+by*.9-12,5,24);cx.fillRect(bx-3,g-158+by-3,6,6);
+    rr(-80,g-104,160,40,4);fill('#3e1d5e');outline('#2a1d14',2);
+    cx.beginPath();cx.arc(-30,g-84,9,0,7);fill('#e8483a');cx.beginPath();cx.arc(0,g-84,9,0,7);fill('#f2b84b');cx.beginPath();cx.arc(30,g-84,9,0,7);fill('#7aa356');
+    const hands=['ROCK','PAPER','SCISSORS'];rr(100,g-170,110,34,6);fill('#f3b6c4');outline('#2a1d14',2);cx.font='700 14px "Pixelify Sans", monospace';cx.fillStyle='#2a1d14';cx.fillText(hands[Math.floor(time/1.2)%3],155,g-152);
+    cx.restore();
+    signBoard(0,g-292,'Arcade',L);
+  }
+  if(s.kind==='shield'){
+    rr(-150,g-210,300,210,6);fill('#e9eef6');outline();
+    rr(-160,g-226,320,24,4);fill('#2f5d8a');outline();
+    windowGlow(-128,g-180,70,56,L);
+    rr(-40,g-96,80,96,[6,6,0,0]);fill('#2f5d8a');outline();cx.fillStyle='#a9cbe6';cx.fillRect(-32,g-88,64,40);
+    // big shield emblem
+    cx.save();cx.translate(70,g-150);cx.beginPath();cx.moveTo(0,-46);cx.lineTo(40,-32);cx.quadraticCurveTo(40,22,0,46);cx.quadraticCurveTo(-40,22,-40,-32);cx.closePath();fill('#2f5d8a');outline();
+    cx.beginPath();cx.moveTo(-14,0);cx.lineTo(-3,12);cx.lineTo(16,-12);cx.strokeStyle='#fbf1dc';cx.lineWidth=6;cx.lineCap='round';cx.lineJoin='round';cx.stroke();cx.restore();
+    // phone with SOS pulse
+    cx.save();cx.translate(-210,g-120);
+    for(let i=0;i<3;i++){const ph=((time*.6+i/3)%1);cx.beginPath();cx.arc(0,-10,20+ph*60,0,7);cx.strokeStyle=`rgba(232,72,58,${(1-ph)*.7})`;cx.lineWidth=3;cx.stroke()}
+    rr(-24,-56,48,92,8);fill('#2a2a36');outline();rr(-18,-48,36,72,4);fill('#fbf1dc');
+    cx.beginPath();cx.arc(0,-12,13,0,7);fill('#e8483a');cx.font='700 10px "Pixelify Sans", monospace';cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('SOS',0,-12);
+    cx.fillStyle='#6b4428';cx.fillRect(-4,36,8,84);cx.restore();
+    signBoard(0,g-262,'Safe Campus',L);
+  }
+  if(s.kind==='server'){
+    rr(-150,g-190,300,190,6);fill('#8a9a8c');outline();
+    cx.beginPath();cx.moveTo(-170,g-190);cx.lineTo(170,g-190);cx.lineTo(140,g-226);cx.lineTo(-140,g-226);cx.closePath();fill('#4c5a52');outline();
+    for(let k=0;k<3;k++){const x0=-120+k*84;rr(x0,g-160,62,140,4);fill('#2b3331');outline('#2a1d14',2);
+      for(let r=0;r<6;r++){cx.fillStyle='#3c4744';cx.fillRect(x0+6,g-150+r*22,50,14);const blink=Math.sin(time*(4+k+r)+r*2+k)>.2;cx.fillStyle=blink?'#5ef08a':'#1f5a34';cx.fillRect(x0+42,g-146+r*22,6,6);cx.fillStyle=Math.sin(time*6+r+k*3)>.5?'#ffcf4a':'#5a4a1a';cx.fillRect(x0+32,g-146+r*22,6,6)}}
+    signBoard(0,g-258,'ERP · VPS',L);
+    // cable to pole
+    cx.beginPath();cx.moveTo(150,g-150);cx.quadraticCurveTo(200,g-120,230,g-200);outline('#2a1d14',2);cx.fillStyle='#6b4428';cx.fillRect(226,g-230,8,230);
+  }
+  if(s.kind==='post'){
+    rr(-180,g-240,360,240,4);fill('#d9e6f2');outline();
+    cx.beginPath();cx.moveTo(-200,g-240);cx.lineTo(0,g-300);cx.lineTo(200,g-240);cx.closePath();fill('#3b78c4');outline();
+    // envelope emblem
+    rr(-36,g-288,72,40,3);fill('#fbf1dc');outline('#2a1d14',2);cx.beginPath();cx.moveTo(-36,g-288);cx.lineTo(0,g-264);cx.lineTo(36,g-288);outline('#2a1d14',2);
+    windowGlow(-150,g-200,80,70,L);windowGlow(70,g-200,80,70,L);
+    rr(-34,g-110,68,110,[30,30,0,0]);fill('#3b78c4');outline();
+    // mailbox
+    rr(110,g-90,44,60,[18,18,2,2]);fill('#e8483a');outline();cx.fillStyle='#2a1d14';cx.fillRect(118,g-72,28,4);cx.fillStyle='#6b4428';cx.fillRect(128,g-30,8,30);
+    // flying letters
+    for(let i=0;i<4;i++){const ph=(time*.35+i*.25)%1;const lx=130+ph*180+Math.sin(ph*9+i)*14,ly=g-100-ph*260;cx.save();cx.globalAlpha=1-ph;cx.translate(lx,ly);cx.rotate(Math.sin(ph*6+i)*.4);rr(-12,-8,24,16,2);fill('#fbf1dc');outline('#2a1d14',1.5);cx.beginPath();cx.moveTo(-12,-8);cx.lineTo(0,1);cx.lineTo(12,-8);outline('#2a1d14',1.5);cx.restore()}
+    signBoard(0,g-340,'LiteMail',L);
+  }
+  if(s.kind==='stall'){
+    cx.fillStyle='#6b4428';cx.fillRect(-150,g-180,10,180);cx.fillRect(140,g-180,10,180);
+    for(let i=0;i<6;i++){cx.beginPath();cx.moveTo(-160+i*55,g-190);cx.lineTo(-105+i*55,g-190);cx.lineTo(-105+i*55,g-160);cx.quadraticCurveTo(-132+i*55,g-145,-160+i*55,g-160);cx.closePath();fill(i%2?'#fbf1dc':'#e86a3a');outline('#2a1d14',2)}
+    rr(-160,g-80,320,80,3);fill('#b9814f');outline();
+    const tools=['PY','C++','JAVA','SQL','DART','API'];
+    cx.font='700 13px "Pixelify Sans", monospace';cx.textAlign='center';cx.textBaseline='middle';
+    tools.forEach((t,i)=>{const bx=-140+i*50,by=g-120+Math.sin(time*2+i)*3;rr(bx,by,40,30,4);fill(['#f6c94a','#8cc6f0','#f29a7a','#a6dba0','#c9a7f0','#fbf1dc'][i]);outline('#2a1d14',2);cx.fillStyle='#2a1d14';cx.fillText(t,bx+20,by+15)});
+    signBoard(0,g-226,'Toolbox',L);
+  }
+  if(s.kind==='house'){
+    rr(-140,g-200,280,200,4);fill('#f2c9a0');outline();
+    cx.beginPath();cx.moveTo(-165,g-200);cx.lineTo(0,g-300);cx.lineTo(165,g-200);cx.closePath();fill('#8a3e32');outline();
+    rr(70,g-296,26,50,2);fill('#7a4a2c');outline('#2a1d14',2);
+    windowGlow(-112,g-160,64,56,Math.max(L,.6));windowGlow(48,g-160,64,56,Math.max(L,.6));
+    rr(-30,g-100,60,100,[28,28,0,0]);fill('#4a6a5a');outline();cx.beginPath();cx.arc(18,g-50,4,0,7);fill('#f6c94a');
+    // string lights
+    for(let i=0;i<9;i++){const x=-150+i*37,y=g-205+Math.sin(i/8*Math.PI)*16;cx.beginPath();cx.arc(x,y,5,0,7);fill(`hsla(${(i*47)%360},90%,${60+L*15}%,${.7+L*.3})`)}
+    signBoard(0,g-340,'Home · say hi',1);
+  }
+  if(hot&&!PREVIEW){cx.font='600 13px "IBM Plex Mono", monospace';cx.textAlign='center';cx.fillStyle='#fff';cx.strokeStyle='#2a1d14';cx.lineWidth=3;cx.strokeText('click to step inside',0,g+34);cx.fillText('click to step inside',0,g+34)}
+  cx.restore();
+}
+
+/* ---------- character ---------- */
+const BIMG={},BDARK={};
+[['arcade','b_arcade.png',330,4],['scamshield','b_scam.png',300,6],['biz','b_biz.png',290,6],['unihub','b_unihub.png',230,6],['post','b_office.png',300,4],['shield','b_campus.png',250,10],['uni','b_uni.png',260,2],['stall','b_stall.png',300,4],['tower','b_tower.png',440,0],['house','b_cottage.png',380,40],['spark','b_lead.png',360,2],['server','b_shed.png',310,34]].forEach(([k,src,h,sink])=>{
+  const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.filter='brightness(.42) saturate(.8) hue-rotate(-15deg)';x.drawImage(im,0,0);BDARK[k]=c};im.src=src;BIMG[k]={im,h,sink}});
+const RPS=['rps_rock.png','rps_paper.png','rps_scissors.png'].map(s=>{const i=new Image();i.src=s;return i});
+const girlImg=new Image();girlImg.src='pixgirl.png';const forest=new Image();forest.src='forest.jpg';const grassImg=new Image();grassImg.src='grass.jpg';
+let fenceFront=null;
+function drawGirl(x,y,moving){
+  const hgt=Math.min(190,H*.25),wid=hgt*462/679;
+  const bob=moving?Math.abs(Math.sin(walkPh))*-7:Math.sin(time*1.6)*1.5,tilt=moving?Math.sin(walkPh)*.035:0;
+  const base=GY+4;
+  cx.save();cx.translate(x,base+bob);cx.rotate(tilt);cx.scale(-face,1);
+  if(girlImg.complete&&girlImg.naturalWidth)cx.drawImage(girlImg,-wid/2,-hgt,wid,hgt);
+  cx.restore();
+
+  
+}
+/* ---------- frame ---------- */
+let hotId=null;
+function frame(ts){
+  time=ts/1000;
+  // motion
+  if(started){
+    if(target!=null){const d=target-worldX();vel=Math.max(-18,Math.min(18,d*.08));if(Math.abs(d)<4){vel=0;target=null}}
+    cam+=vel;cam=Math.max(START-charX(),Math.min(END-charX(),cam));
+    if(target==null)vel*=.88;
+    if(Math.abs(vel)>.3){face=vel>0?1:-1;walkPh+=Math.min(Math.abs(vel),14)*.045}
+  }
+  const t=Math.max(0,Math.min(1,(worldX()-START)/(END-1200)));
+  const p=pal(t);
+  // forest photo, panning slowly across the whole walk, then light for the time of day
+  cx.fillStyle='#1f3320';cx.fillRect(0,0,W,H);
+  if(forest.complete&&forest.naturalWidth){
+    const bh=GY+20,bw=Math.max(W*1.35,bh*forest.naturalWidth/forest.naturalHeight),bx=-(bw-W)*t;
+    cx.save();cx.filter='blur(.6px)';cx.drawImage(forest,bx,0,bw,bh);cx.restore();
+  }
+  // warm sunset glow early, deep blue night later
+  cx.fillStyle=`rgba(255,170,90,${Math.max(0,.18-Math.abs(t-.45)*.5)})`;cx.fillRect(0,0,W,GY);
+  cx.fillStyle=`rgba(14,18,52,${p.lit*.55})`;cx.fillRect(0,0,W,GY+20);
+  // fireflies at night
+  if(p.lit>.4)for(const s of sky){const fxp=(s.x*W+Math.sin(time*.7+s.p)*30)%W,fyp=GY*.35+s.y*GY*.9+Math.sin(time*1.1+s.p*2)*12;cx.globalAlpha=(p.lit-.4)*(.5+.5*Math.sin(time*3+s.p));cx.fillStyle='#fff2a8';cx.beginPath();cx.arc(fxp,fyp,1.8,0,7);cx.fill()}
+  cx.globalAlpha=1;
+  // fence
+  cx.strokeStyle=rgb(mix([120,78,46],p.top,p.lit*.4));cx.lineWidth=7;cx.beginPath();cx.moveTo(0,GY-26);cx.lineTo(W,GY-26);cx.moveTo(0,GY-48);cx.lineTo(W,GY-48);cx.stroke();
+  cx.fillStyle=rgb(mix([110,70,40],p.top,p.lit*.4));for(let x=-((cam)%180);x<W;x+=180)cx.fillRect(x,GY-62,12,60);
+  fenceFront=()=>{cx.fillStyle=gg;cx.fillRect(0,GY,W,40)};
+  // buildings and lamps
+  hotId=null;const wx=worldX();
+  for(const L of lamps){const sx=L-cam;if(sx<-200||sx>W+200)continue;cx.fillStyle='#3a2a22';cx.fillRect(sx-3,GY-150,6,150);cx.fillRect(sx-3,GY-150,26,5);rr(sx+16,GY-148,16,22,3);fill(`rgba(255,214,120,${.35+p.lit*.65})`);outline('#2a1d14',2);
+    if(p.lit>.3){const lg=cx.createRadialGradient(sx+24,GY-136,4,sx+24,GY-80,150);lg.addColorStop(0,`rgba(255,210,120,${p.lit*.4})`);lg.addColorStop(1,'rgba(255,210,120,0)');cx.fillStyle=lg;cx.beginPath();cx.ellipse(sx+24,GY-40,150,110,0,0,7);cx.fill()}}
+  for(const s of S){const sx=s.x-cam;if(sx<-400||sx>W+400)continue;const hot=Math.abs(s.x-wx)<230;if(hot)hotId=s.id;drawBuilding(s,sx,p,hot)}
+  // character
+  window.__lit=p.lit;drawGirl(charX(),GY+18,Math.abs(vel)>.3);
+  // ground: painted green grass, scrolling with the walk and darkening at night
+  const gg=cx.createLinearGradient(0,GY,0,H);gg.addColorStop(0,'#7fae3a');gg.addColorStop(1,'#5b8a2c');
+  if(grassImg.complete&&grassImg.naturalWidth){
+    const tw=340,th=tw*grassImg.naturalHeight/grassImg.naturalWidth;
+    cx.save();cx.beginPath();cx.rect(0,GY,W,H-GY);cx.clip();
+    const start=-(((cam%tw)+tw)%tw);
+    for(let x=start;x<W;x+=tw)cx.drawImage(grassImg,x,GY-4,tw+1,th);
+    cx.restore();
+  } else {cx.fillStyle=gg;cx.fillRect(0,GY,W,H-GY)}
+  cx.fillStyle=`rgba(14,18,52,${p.lit*.6})`;cx.fillRect(0,GY,W,H-GY);
+  // tall grass blades along the top edge, cut from the same grass painting so they match
+  if(grassImg.complete&&grassImg.naturalWidth){
+    const step=5,off=((cam%step)+step)%step;cx.save();cx.beginPath();
+    for(let sx=-off-10;sx<W+10;sx+=step){const wx=Math.round((sx+cam)/step),r=Math.abs(Math.sin(wx*12.9898)*43758.5453)%1,r2=Math.abs(Math.sin(wx*78.233)*12345.678)%1;
+      const hgt=12+r*30,lean=Math.sin(time*1.6+wx*.35)*4+(r2-.5)*8;
+      cx.moveTo(sx-4,GY+8);cx.quadraticCurveTo(sx+lean*.4,GY+4-hgt*.6,sx+lean,GY+4-hgt);cx.quadraticCurveTo(sx+lean*.4+2,GY+4-hgt*.5,sx+4,GY+8);cx.closePath()}
+    cx.clip();
+    const tw=340,th=tw*grassImg.naturalHeight/grassImg.naturalWidth,start=-(((cam%tw)+tw)%tw);
+    for(let x=start;x<W;x+=tw)cx.drawImage(grassImg,x,GY-44,tw+1,th);
+    cx.fillStyle=`rgba(14,18,52,${p.lit*.6})`;cx.fillRect(0,GY-50,W,60);
+    cx.restore();
+  }
+  // foreground tufts
+  const fo2=cam*1.2;
+  for(const f of tufts){const x=f.x-fo2;if(x<-20||x>W+20)continue;const y=H-18-(f.c*30);
+    if(f.f){cx.fillStyle='#fbf1dc';for(let k=0;k<5;k++){cx.beginPath();cx.arc(x+Math.cos(k*1.26)*4,y-f.h*2-6+Math.sin(k*1.26)*4,3,0,7);cx.fill()}cx.fillStyle='#f6c94a';cx.beginPath();cx.arc(x,y-f.h*2-6,2.4,0,7);cx.fill()}}
+  // night veil for depth
+  if(p.lit>.6){cx.fillStyle=`rgba(10,12,40,${(p.lit-.6)*.25})`;cx.fillRect(0,0,W,H)}
+  // UI
+  prog.textContent=Math.round(t*100)+'%';
+  if(started&&hotId&&hotId!==open&&Math.abs(vel)<1.2&&target==null)show(hotId);
+  if(open&&(!hotId||hotId!==open)&&Math.abs(vel)>2)hide();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- card ---------- */
+function show(id){const s=S.find(v=>v.id===id);if(!s)return;open=id;body.innerHTML=s.html;card.classList.add('on');
+  const c=document.getElementById('copy');if(c)c.addEventListener('click',async()=>{try{await navigator.clipboard.writeText('aaimatahir25@gmail.com');c.textContent='Copied'}catch(e){c.textContent='Select the address above'}})}
+function hide(){card.classList.remove('on');open=null}
+document.getElementById('close').addEventListener('click',()=>{hide();vel=6});
+
+/* ---------- input ---------- */
+function start(){if(started)return;started=true;hint.style.opacity=1;setTimeout(()=>show('start'),450);setTimeout(()=>hint.style.opacity=0,9000)}
+const PREVIEW=location.hash==='#preview';
+if(PREVIEW){document.querySelectorAll('.top,.hint,.progress,.card').forEach(e=>e.style.display='none');started=true;
+  setInterval(()=>{vel=4.2;if(worldX()>END-300)cam=START-charX()},16)}
+else setTimeout(start,300);
+addEventListener('wheel',e=>{if(!started)return;e.preventDefault();target=null;vel+=Math.max(-6,Math.min(6,(e.deltaY+e.deltaX)*.05))},{passive:false});
+const keys={};addEventListener('keydown',e=>{if(!started){if(e.key==='Enter'||e.key===' ')start();return}if(['ArrowRight','ArrowLeft','d','a'].includes(e.key)){keys[e.key]=1;target=null;e.preventDefault()}if(e.key==='Escape')hide()});
+addEventListener('keyup',e=>{keys[e.key]=0});
+setInterval(()=>{if(keys.ArrowRight||keys.d)vel=Math.min(vel+1.6,11);if(keys.ArrowLeft||keys.a)vel=Math.max(vel-1.6,-11)},16);
+let drag=null,moved=0;
+cv.addEventListener('pointerdown',e=>{if(!started)return;drag=e.clientX;moved=0;cv.classList.add('drag');cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(drag==null)return;const d=drag-e.clientX;drag=e.clientX;moved+=Math.abs(d);target=null;vel=d*.9});
+cv.addEventListener('pointerup',e=>{cv.classList.remove('drag');const wasDrag=moved>8;drag=null;if(wasDrag||!started)return;
+  const wx=e.clientX+cam;let best=null,bd=260;for(const s of S){const d=Math.abs(s.x-wx);if(d<bd){bd=d;best=s}}if(best){if(Math.abs(best.x-worldX())<230)show(best.id);else{hide();target=best.x}}});
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{start();hide();const s=S.find(v=>v.id===b.dataset.go);if(s){if(RM){cam=s.x-charX();show(s.id)}else target=s.x}}));
+
+cam=START-charX()+260;
+document.fonts&&document.fonts.ready.then(()=>{});
+requestAnimationFrame(frame);
+}
+</script>
+<script>
+/* Pages run inside the start page (opened as walk.html#shell). Opened any other way,
+   send the visitor to the start page so every link keeps working. */
+{
+  const inShell=location.hash==='#shell', preview=location.hash==='#preview';
+  if(inShell) history.replaceState(null,'',location.pathname);
+  else if(!preview) location.replace('index.html#walk');
+  document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a)return;const m=(a.getAttribute('href')||'').match(/^(index|read|walk)\.html$/);
+    if(!m)return;e.preventDefault();const v=m[1]==='index'?'start':m[1];
+    if(inShell)parent.postMessage({go:v},'*');else location.href='index.html'+(v==='start'?'':'#'+v)},true);
+  if(inShell)document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="http"]');if(!a)return;e.preventDefault();e.stopPropagation();parent.postMessage({open:a.href},'*')},true);
+}
+</script>
+</body>
+</html>
